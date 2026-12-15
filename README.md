@@ -39,10 +39,21 @@ if (ic->ic_state > IEEE80211_S_SCAN) {
 
 ## 下载
 
-- **[AirportItlwm-Tahoe-BE200-Fix31-RSSI.zip](AirportItlwm-Tahoe-BE200-Fix31-RSSI.zip)**：包含编译好的 `AirportItlwm-Tahoe-BE200.kext`、补丁与说明
-- 也可直接下载本仓库源码/补丁自行编译
+编译好的 kext 以 4 MB 分卷保存在本仓库中，因为当前网络上传单个 18 MB 文件会超时：
 
-SHA-256（ZIP）：
+- `AirportItlwm-Tahoe-BE200-Fix31-RSSI.zip.part00` ~ `.part04`（必须全部下载到同一目录）
+- [Fix31-RSSI.patch](Fix31-RSSI.patch)、[main-RSSI.patch](main-RSSI.patch)
+
+下载全部 5 个分卷后，在它们所在目录执行：
+
+```bash
+cat AirportItlwm-Tahoe-BE200-Fix31-RSSI.zip.part?? > AirportItlwm-Tahoe-BE200-Fix31-RSSI.zip
+shasum -a 256 AirportItlwm-Tahoe-BE200-Fix31-RSSI.zip
+# 应输出：894eac3a1c862cb9f35132911e3a86549fadcae03a856d75b304e2aef1288f61
+unzip AirportItlwm-Tahoe-BE200-Fix31-RSSI.zip
+```
+
+合并后的 ZIP SHA-256：
 
 ```text
 894eac3a1c862cb9f35132911e3a86549fadcae03a856d75b304e2aef1288f61
