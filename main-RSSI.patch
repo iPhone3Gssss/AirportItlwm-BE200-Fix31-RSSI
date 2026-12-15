@@ -1,0 +1,39 @@
+From 2bd982f27d0fe0eb26ca1f6fecacd83e763e07e9 Mon Sep 17 00:00:00 2001
+From: iPhone3Gssss <349286015+iPhone3Gssss@users.noreply.github.com>
+Date: Tue, 15 Dec 2026 13:10:47 +0800
+Subject: [PATCH] fix(net80211): keep the station RSSI on frames from its own
+ AP
+
+A background scan keeps the interface in RUN. Beacons and probe responses from other BSSes arrive at ieee80211_inputm() with ic_bss as the RX node, so the unconditional RSSI update replaced the associated AP's signal with the scanned AP's. This made the menu bar signal drop to one or two bars while idle, whenever macOS ran a periodic scan.
+
+Update ni_rssi, ni_rstamp and ni_inact only for frames whose Address 2 is the node's own MAC, and skip control frames, which have no Address 2. The beacon and probe response parser still records each BSS's RSSI on that BSS's own node, so scan results and link selection are unchanged.
+---
+ itl80211/openbsd/net80211/ieee80211_input.c | 12 +++++++++++-
+ 1 file changed, 11 insertions(+), 1 deletion(-)
+
+diff --git a/itl80211/openbsd/net80211/ieee80211_input.c b/itl80211/openbsd/net80211/ieee80211_input.c
+index 0df9ad7..368eb40 100644
+--- a/itl80211/openbsd/net80211/ieee80211_input.c
++++ b/itl80211/openbsd/net80211/ieee80211_input.c
+@@ -973,7 +973,17 @@ ieee80211_inputm(struct _ifnet *ifp, mbuf_t m, struct ieee80211_node *ni,
+         *orxseq = nrxseq;
+     }
+     /* A scan result may arrive with ic_bss as its temporary RX node. */
+-    if (ic->ic_state > IEEE80211_S_SCAN && !scanOnly) {
++    /*
++     * Update the signal only from frames sent by this node. A background
++     * scan leaves the state at RUN and delivers beacons and probe responses
++     * of other BSSes with ic_bss as their RX node; accepting their RSSI here
++     * replaced the associated AP's signal with the scanned AP's. The beacon
++     * and probe response parser records those on the BSS's own node.
++     * Control frames carry no Address 2 and no node signal.
++     */
++    if (ic->ic_state > IEEE80211_S_SCAN && !scanOnly &&
++        type != IEEE80211_FC0_TYPE_CTL &&
++        IEEE80211_ADDR_EQ(wh->i_addr2, ni->ni_macaddr)) {
+         ni->ni_rssi = rxi->rxi_rssi;
+         ni->ni_rstamp = rxi->rxi_tstamp;
+         ni->ni_inact = 0;
+-- 
+2.50.1 (Apple Git-155)
+
